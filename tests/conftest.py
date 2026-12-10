@@ -5,6 +5,7 @@ it. Without that, a test that registers a made-up format leaves it in the
 table and the next test sees it in `offconv formats`.
 """
 
+import importlib.util
 from pathlib import Path
 
 import pytest
@@ -58,3 +59,76 @@ def geotagged_jpg(tmp_path: Path) -> Path:
     exif[0x8825] = {}  # GPS IFD
     image.save(path, exif=exif)
     return path
+
+
+# --------------------------------------------------------------------------
+# Making a missing optional library impossible to miss.
+#
+# Every library behind the document and HEIC conversions is optional, and
+# the tests for them skip rather than fail so that a contributor without
+# them can still run the suite. The cost is that a skip is quiet: pytest
+# prints one "s" per test and a summary line that says "passed" in green,
+# so a suite with a quarter of its tests inert looks indistinguishable
+# from a healthy one. This reports what did not run, and why, every time.
+
+# The optional modules each extra brings in, by import name.
+OPTIONAL_EXTRAS = {
+    "heic": ("pillow_heif",),
+    "docs": ("pymupdf", "pdf2docx", "docx", "reportlab"),
+}
+
+# Written into the skip reasons of tests that need an extra, so they can
+# be told apart from skips with an unrelated cause.
+EXTRA_SKIP_MARKER = "extra"
+
+
+def _absent(module: str) -> bool:
+    try:
+        return importlib.util.find_spec(module) is None
+    except (ImportError, ValueError):  # a broken or namespace-shadowed install
+        return True
+
+
+def missing_extras() -> dict[str, list[str]]:
+    """Which extras are not fully installed, and what each is missing."""
+    found = {}
+    for extra, modules in OPTIONAL_EXTRAS.items():
+        absent = [name for name in modules if _absent(name)]
+        if absent:
+            found[extra] = absent
+    return found
+
+
+def pytest_report_header(config):
+    """Say up front what will not be exercised."""
+    missing = missing_extras()
+    if not missing:
+        return "optional extras: all installed"
+    return [
+        "optional extras MISSING: " + ", ".join(sorted(missing)),
+        "  tests needing them will be skipped, not run",
+    ]
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    """Repeat it at the end, where the pass count is read."""
+    missing = missing_extras()
+    if not missing:
+        return
+
+    skipped = [
+        report
+        for report in terminalreporter.stats.get("skipped", [])
+        if EXTRA_SKIP_MARKER in str(getattr(report, "longrepr", ""))
+    ]
+    terminalreporter.write_sep("=", "NOT RUN: optional extras missing", red=True, bold=True)
+    count = len(skipped)
+    terminalreporter.write_line(
+        f"{count} test{'' if count == 1 else 's'} did not run. "
+        "The summary below counts only what did.",
+        red=True,
+    )
+    for extra, absent in sorted(missing.items()):
+        terminalreporter.write_line(f"  [{extra}] missing: {', '.join(absent)}")
+    terminalreporter.write_line("")
+    terminalreporter.write_line('  pip install -e ".[heic,docs,dev]"')

@@ -1,5 +1,66 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A conversion whose optional libraries are missing now names them. The
+  install hint used to appear only when a format could convert to
+  nothing at all, so a partial install got the terse message instead:
+  with pymupdf but not pdf2docx, `--to docx` on a PDF said "cannot
+  convert pdf to docx (can do: txt)", which reads as a conversion
+  offconv does not support rather than one library away. The registry
+  now records known conversions it has no library for, alongside the
+  ones it can do, and `offconv formats` lists them under "Not
+  installed" with what each one needs. A partial install is the case
+  this was least visible in: pdf still appeared in the table with a
+  target beside it.
+- `tests/test_registry.py` filled the registry only as a side effect of
+  another test module importing the converters, so running that file on
+  its own, or one test from it, failed. It imports them itself now.
+- A missing optional library no longer hides the tests for it. The 37
+  document tests sat behind a module-level `importorskip`, which aborts
+  the import before anything is collected, so pytest reported them as a
+  single skip: `120 passed, 2 skipped` on a machine where a quarter of
+  the suite never ran, indistinguishable from a healthy result. They are
+  marked rather than skipped wholesale now, so all 158 tests are
+  collected and the summary reads `120 passed, 38 skipped`. The run also
+  says in its header, and again at the end, which extras are missing and
+  how many tests that cost. The exit status is still zero, because the
+  point is to let someone run the suite without every optional library,
+  not to tell them off for it.
+
+### Changed
+
+- Everything about one file now goes to one stream. A result and the
+  warning belonging to it used to be split across stdout and stderr,
+  which meant that redirecting either one separated them, and that with
+  both pointed at a terminal the unbuffered failures raced ahead of the
+  buffered successes: a piped batch could list every failure before the
+  first result. Successes and their notes go to stdout, failures and
+  their reasons to stderr, each flushed in order.
+- Results line up in columns, carry the size before and after, and end
+  with a count and how long the batch took. Long paths lose their middle
+  rather than the file name at the end; a single file keeps its path
+  whole, since there is nothing to line it up against.
+- Colour and the tick, cross and arrow glyphs when the output is a
+  terminal that can take them. Redirected to a file or a pipe, the output
+  is plain ASCII with no escape codes. `NO_COLOR` turns colour off and
+  `FORCE_COLOR` turns it on, and a console on a legacy code page such as
+  cp1252 falls back to `ok`, `FAIL` and `->` rather than failing to
+  encode a glyph part way through a batch. Windows consoles that start
+  with escape sequences switched off are asked to turn them on.
+- A batch of more than one file shows a progress counter while it runs,
+  on a line that is erased rather than left behind, and only when the
+  output is a terminal.
+- `offconv formats` groups its table by kind of file instead of printing
+  one flat list, and says so when a whole family is unavailable because
+  its optional libraries are not installed. An empty group previously
+  just vanished, which read as a missing feature.
+- `--quiet` still reports warnings. It silences the results, but a note
+  means something was altered or dropped, and that was too easy to lose;
+  those now go to stderr carrying their file name, leaving stdout empty.
+
 ## 1.1.0
 
 ### Added

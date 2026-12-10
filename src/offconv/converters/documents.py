@@ -30,7 +30,13 @@ import xml.sax.saxutils as saxutils
 from pathlib import Path
 
 from offconv import safety
-from offconv.registry import ConversionError, ConvertFn, Options, converter
+from offconv.registry import (
+    ConversionError,
+    ConvertFn,
+    Options,
+    converter,
+    declare_unavailable,
+)
 
 # PDF reading and page counting.
 try:
@@ -655,29 +661,50 @@ READ: list[str] = []
 WRITE: list[str] = []
 
 
+def _present() -> dict[str, bool]:
+    """Which optional pieces are here, keyed by the name used to install them."""
+    return {
+        "pymupdf": PYMUPDF,
+        "pdf2docx": PDF2DOCX,
+        "python-docx": PYTHON_DOCX,
+        "reportlab": REPORTLAB,
+        "LibreOffice": bool(_soffice()),
+    }
+
+
+# Every conversion this module knows how to do, with the alternative sets
+# of pieces that satisfy it; any one complete set is enough. Listed
+# whether or not they are installed, so that a conversion whose libraries
+# are absent can say so rather than look like a feature offconv lacks.
+#
+# The first alternative is by convention the one pip can supply, and it is
+# the one an error names: telling someone to install a library is more use
+# than telling them to install a desktop office suite.
+_CAPABILITIES: list[tuple[str, str, ConvertFn, list[tuple[str, ...]]]] = [
+    ("pdf", "txt", pdf_to_txt, [("pymupdf",)]),
+    ("pdf", "docx", pdf_to_docx, [("pymupdf", "pdf2docx")]),
+    ("docx", "txt", docx_to_txt, [("python-docx",)]),
+    # Two engines, either of which is enough. LibreOffice is only looked
+    # for here; which engine actually runs is decided at conversion time,
+    # since it may be installed after offconv was.
+    ("docx", "pdf", docx_to_pdf, [("python-docx", "reportlab"), ("LibreOffice",)]),
+    ("txt", "pdf", txt_to_pdf, [("reportlab",)]),
+]
+
+
 def _register() -> None:
     """Register what the installed libraries can actually do."""
-    pairs: list[tuple[str, str, ConvertFn]] = []
-
-    if PYMUPDF:
-        pairs.append(("pdf", "txt", pdf_to_txt))
-        if PDF2DOCX:
-            pairs.append(("pdf", "docx", pdf_to_docx))
-    if PYTHON_DOCX:
-        pairs.append(("docx", "txt", docx_to_txt))
-    # LibreOffice is looked for at conversion time, not here: it may be
-    # installed after offconv, and either engine satisfies this pair.
-    if (PYTHON_DOCX and REPORTLAB) or _soffice():
-        pairs.append(("docx", "pdf", docx_to_pdf))
-    if REPORTLAB:
-        pairs.append(("txt", "pdf", txt_to_pdf))
-
-    for source, target, function in pairs:
-        converter([source], [target])(function)
-        if source not in READ:
-            READ.append(source)
-        if target not in WRITE:
-            WRITE.append(target)
+    present = _present()
+    for source, target, function, alternatives in _CAPABILITIES:
+        if any(all(present[name] for name in group) for group in alternatives):
+            converter([source], [target])(function)
+            if source not in READ:
+                READ.append(source)
+            if target not in WRITE:
+                WRITE.append(target)
+            continue
+        missing = [name for name in alternatives[0] if not present[name]]
+        declare_unavailable(source, target, ", ".join(missing))
 
 
 _register()

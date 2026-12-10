@@ -64,6 +64,12 @@ _CONVERTERS: dict[tuple[str, str], ConvertFn] = {}
 # registered pair for every node it visits.
 _EDGES: dict[str, set[str]] = defaultdict(set)
 
+# Conversions the tool knows how to do but cannot right now, mapped to
+# what is missing. A pair absent from both this and _CONVERTERS is simply
+# not a feature; a pair here is one install away, and the difference
+# matters to anyone reading the error.
+_UNAVAILABLE: dict[tuple[str, str], str] = {}
+
 
 def converter(sources: Iterable[str], targets: Iterable[str]):
     """Register a function for every (source, target) pair given."""
@@ -77,6 +83,21 @@ def converter(sources: Iterable[str], targets: Iterable[str]):
         return fn
 
     return decorate
+
+
+def declare_unavailable(src: str, dst: str, missing: str) -> None:
+    """Record that (src, dst) is a real conversion whose libraries are absent."""
+    _UNAVAILABLE[(src, dst)] = missing
+
+
+def missing_for(src: str, dst: str) -> str | None:
+    """What is missing for (src, dst), or None if it was never a conversion."""
+    return _UNAVAILABLE.get((src, dst))
+
+
+def unavailable() -> list[tuple[str, str, str]]:
+    """Every known conversion that is not installed, as (src, dst, missing)."""
+    return [(src, dst, missing) for (src, dst), missing in sorted(_UNAVAILABLE.items())]
 
 
 def _reachable(src: str) -> dict[str, str]:
@@ -134,6 +155,7 @@ def isolated() -> Iterator[None]:
     """
     saved_converters = dict(_CONVERTERS)
     saved_edges = {key: set(value) for key, value in _EDGES.items()}
+    saved_unavailable = dict(_UNAVAILABLE)
     try:
         yield
     finally:
@@ -141,3 +163,5 @@ def isolated() -> Iterator[None]:
         _CONVERTERS.update(saved_converters)
         _EDGES.clear()
         _EDGES.update(saved_edges)
+        _UNAVAILABLE.clear()
+        _UNAVAILABLE.update(saved_unavailable)

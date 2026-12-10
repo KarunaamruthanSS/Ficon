@@ -18,7 +18,19 @@ from offconv import safety
 from offconv.converters import documents as docs
 from offconv.registry import ConversionError, Options
 
-pymupdf = pytest.importorskip("pymupdf", reason="needs the docs extra")
+try:
+    import pymupdf
+except ImportError:  # pragma: no cover - the missing-extra path
+    pymupdf = None  # type: ignore[assignment]
+
+# Skipped test by test rather than module by module. importorskip here
+# aborts the import, so these tests are never collected at all and the
+# whole file collapses into a single "s" that reads like one harmless
+# skip -- which is how 37 tests stayed invisible behind a green run.
+# A mark leaves them collected, so the count is in pytest's summary.
+pytestmark = pytest.mark.skipif(
+    pymupdf is None, reason="needs the docs extra: pip install -e \".[docs]\""
+)
 
 
 def _pdf_text(path: Path) -> str:
