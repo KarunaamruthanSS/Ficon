@@ -2,6 +2,7 @@
 
     offconv convert photo.png --to jpg
     offconv convert *.png holiday/ --to webp --quality 80 --out converted
+    offconv convert report.pdf --to docx
     offconv formats
 """
 
@@ -14,12 +15,13 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
-from offconv import __version__, converters, registry, safety  # noqa: F401
+from offconv import __version__, converters, output, registry, safety
 from offconv.detect import detect, normalise
 from offconv.registry import QUALITY_RANGE, ConversionError, Options
 
@@ -133,8 +135,33 @@ def convert_one(
         raise ConversionError(f"already {target}")
     route = registry.find_route(source, target)
     if route is None:
-        known = ", ".join(registry.targets_for(source)) or "nothing yet"
-        raise ConversionError(f"cannot convert {source} to {target} (can do: {known})")
+        reachable = registry.targets_for(source)
+        # A conversion offconv knows about but has no library for is one
+        # install away, and saying only what else is possible reads as
+        # "offconv cannot do this" -- which sends someone looking for
+        # another tool when they are a pip command from the answer. This
+        # is the common case on a partial install: pymupdf on its own
+        # gives pdf to txt, so pdf is reachable and the old message took
+        # the terse branch exactly where the hint was needed most.
+        missing = registry.missing_for(source, target)
+        if missing:
+            raise ConversionError(
+                f"converting {source} to {target} needs {missing}, which is not "
+                f'installed; pip install "offconv[docs]" brings in everything '
+                f"for documents"
+            )
+        if reachable:
+            raise ConversionError(
+                f"cannot convert {source} to {target} (can do: {', '.join(reachable)})"
+            )
+        # Nothing at all leads out of this format. Usually that is because
+        # the optional libraries for it are not installed, which is worth
+        # saying: "nothing yet" on its own reads like a missing feature.
+        raise ConversionError(
+            f"cannot convert {source} to anything; if offconv should handle "
+            f"{source}, the libraries for it are not installed "
+            '(pip install -e ".[heic,docs]")'
+        )
 
     folder = out_dir or src.parent
     try:
@@ -251,8 +278,9 @@ def _parse_resize(text: str) -> tuple[int, int]:
 def cmd_convert(args: argparse.Namespace) -> int:
     target = args.to
     files = _expand(args.files)
+    report = output.Printer(quiet=args.quiet)
     if not files:
-        print("No files to convert.", file=sys.stderr)
+        report.error("no files to convert.")
         return EXIT_USAGE
 
     try:
@@ -260,10 +288,11 @@ def cmd_convert(args: argparse.Namespace) -> int:
             quality=args.quality,
             resize=args.resize,
             max_pixels=args.max_pixels,
+            max_pages=args.max_pages,
             keep_metadata=args.keep_metadata,
         )
     except ValueError as exc:
-        print(f"offconv: {exc}", file=sys.stderr)
+        report.error(str(exc))
         return EXIT_USAGE
 
     # Set once here, before any worker starts, because Pillow's limit is
@@ -272,33 +301,67 @@ def cmd_convert(args: argparse.Namespace) -> int:
     out_dir = Path(args.out) if args.out else None
 
     def work(src: Path):
+        # Measured before the conversion, because an --overwrite run
+        # replaces the original and there would be nothing left to read.
+        try:
+            before = src.stat().st_size
+        except OSError:
+            before = None
         try:
             dst, notes = convert_one(src, target, out_dir, options, args.overwrite)
-            return src, dst, notes, None
         except ConversionError as exc:
-            return src, None, [], str(exc)
+            return src, None, [], None, str(exc)
+        sizes = None
+        if before is not None:
+            try:
+                sizes = (before, dst.stat().st_size)
+            except OSError:  # gone again already; the sizes are a nicety
+                sizes = None
+        return src, dst, notes, sizes, None
 
+    report.plan(files, target, out_dir)
     failed = 0
+    started = time.perf_counter()
     with ThreadPoolExecutor(max_workers=min(args.jobs, len(files))) as pool:
-        for src, dst, notes, error in pool.map(work, files):
+        # map yields in the order the files were given, not the order they
+        # finish, so the records below read as a stable list and the count
+        # only ever moves forwards.
+        for done, (src, dst, notes, sizes, error) in enumerate(pool.map(work, files), 1):
             if error:
                 failed += 1
-                print(f"FAIL  {src}: {error}", file=sys.stderr)
+                report.failure(src, error)
             else:
-                if not args.quiet:
-                    print(f"ok    {src} -> {dst}")
-                for note in notes:
-                    print(f"      note: {note}", file=sys.stderr)
+                report.success(src, dst, sizes, notes)
+            # Named for the file now being waited on, not the one just
+            # finished: in-order results mean that is what a stall is.
+            nxt = files[done].name if done < len(files) else ""
+            report.progress(done, len(files), nxt)
 
-    done = len(files) - failed
-    if not args.quiet:
-        print(f"\n{done} converted, {failed} failed.")
+    report.finish()
+    report.summary(len(files) - failed, failed, time.perf_counter() - started)
     return EXIT_FAILURES if failed else EXIT_OK
 
 
 def cmd_formats(args: argparse.Namespace) -> int:
-    for src in registry.sources():
-        print(f"{src:6} -> {', '.join(registry.targets_for(src))}")
+    # Grouped by the kind of file, because "what can I do with a photo"
+    # and "what can I do with a document" are the two questions actually
+    # being asked, and one flat list answers neither.
+    kinds: list[tuple[str, list[str]]] = [
+        ("Images", converters.images.READ),
+        ("Documents", converters.documents.READ),
+    ]
+    placed: set[str] = set()
+    groups: list[tuple[str, list[tuple[str, list[str]]]]] = []
+    for title, members in kinds:
+        rows = [(src, registry.targets_for(src)) for src in registry.sources() if src in members]
+        placed.update(src for src, _ in rows)
+        groups.append((title, rows))
+    # Anything a plugin or a test registered outside the two built-in
+    # families still has to appear, or the table quietly lies.
+    rest = [(src, registry.targets_for(src)) for src in registry.sources() if src not in placed]
+    groups.append(("Other", rest))
+
+    output.Printer().formats(groups, registry.unavailable())
     return EXIT_OK
 
 
@@ -338,11 +401,22 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     conv.add_argument(
+        "--max-pages",
+        type=_pixels,
+        default=0,
+        help=(
+            "refuse documents with more pages than this (default "
+            f"{safety.DEFAULT_MAX_PAGES:,}; 0 keeps the default)"
+        ),
+    )
+    conv.add_argument(
         "--keep-metadata",
         action="store_true",
         help="copy EXIF, including GPS position, into the result (dropped by default)",
     )
-    conv.add_argument("--quiet", action="store_true", help="only report failures")
+    conv.add_argument(
+        "--quiet", action="store_true", help="only report failures and warnings"
+    )
     conv.set_defaults(func=cmd_convert)
 
     fmt = sub.add_parser("formats", help="list supported conversions")

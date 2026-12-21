@@ -129,12 +129,26 @@ def test_quiet_reports_only_failures(png: Path, tmp_path: Path, capsys):
     main(["convert", str(png), str(broken), "--to", "jpg", "--quiet"])
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "FAIL" in captured.err
+    assert "broken.png" in captured.err
+    assert "not a readable image" in captured.err
+
+
+def test_quiet_still_reports_warnings(animated_gif: Path, capsys):
+    """A note means something was dropped, which --quiet must not hide."""
+    assert main(["convert", str(animated_gif), "--to", "png", "--quiet"]) == EXIT_OK
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "kept frame 1 of 3" in captured.err
+    assert "moving.gif" in captured.err
 
 
 def test_frame_loss_is_reported_not_silent(animated_gif: Path, capsys):
     assert main(["convert", str(animated_gif), "--to", "png"]) == EXIT_OK
-    assert "kept frame 1 of 3" in capsys.readouterr().err
+    # A note travels on the same stream as the result it belongs under,
+    # so that redirecting one cannot separate them.
+    captured = capsys.readouterr()
+    assert "kept frame 1 of 3" in captured.out
+    assert captured.err == ""
 
 
 def test_formats_lists_conversions(capsys):
