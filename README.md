@@ -162,17 +162,23 @@ mypy
 ## Build the single .exe
 
 On Windows, run `build_exe.bat` from the project folder (in PowerShell,
-`.\build_exe.bat`). The result is `dist\offconv.exe`: one file, no Python
+`.\build_exe.bat`). The result is `dist\offconv.exe`: one file (~82 MB,
+or ~60–65 MB with [UPX](https://upx.github.io/) on PATH), no Python
 needed on the PC that runs it. On Linux, run `./build.sh` to get
 `dist/offconv`.
 
+Both scripts build from `offconv.spec`, which strips unused PyMuPDF
+layout ML models (`.onnx`), `onnxruntime`, OpenCV's FFmpeg video DLL,
+and dev packages without dropping any conversion format.
+
 A Windows .exe can only be built on Windows. The included workflow
 (`.github/workflows/build.yml`) lints, type-checks and tests the code on
-Windows, Linux and macOS across Python 3.10 to 3.13, then builds both the
-Windows .exe and the Linux file and makes each one convert a file. That
-happens on every push to `main` and every pull request. Push a tag such
-as `v1.1.0` and both binaries are attached to a release with SHA-256
-checksums and a build provenance attestation.
+Windows and Linux across Python 3.10 to 3.13 (plus macOS on Python 3.13),
+then builds both the Windows .exe and the Linux file and exercises each
+document conversion (`txt -> pdf`, `pdf -> txt`, `pdf -> docx`,
+`docx -> pdf`). That happens on every push to `main` and every pull
+request. Push a tag such as `v1.1.0` and both binaries are attached to a
+release with SHA-256 checksums and a build provenance attestation.
 
 Letting CI build is also the better test: a runner has no Python, Pillow
 or PyMuPDF installed, so a binary that forgot to bundle something fails
@@ -190,6 +196,7 @@ both.
 ```
 src/offconv/
     cli.py            command line, batch handling, output naming
+    output.py         terminal formatting, colour, alignment and progress
     registry.py       table of converters, options, chaining between them
     detect.py         file type detection from the first bytes
     safety.py         limits and path guards for untrusted input
@@ -198,6 +205,7 @@ src/offconv/
         documents.py  PDF, DOCX and TXT, with the two DOCX-to-PDF engines
 tests/                pytest suite
 run.py                entry point for the .exe build
+offconv.spec          PyInstaller spec (strips unused ML/video/dev weight)
 ```
 
 ## Add a new format
