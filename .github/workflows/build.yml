@@ -107,7 +107,7 @@ jobs:
           "$h  offconv.exe" | Out-File dist\offconv.exe.sha256 -Encoding ascii
           Write-Host $h
       - name: Build provenance attestation
-        uses: actions/attest-build-provenance@v1
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/offconv.exe
       - uses: actions/upload-artifact@v4
@@ -161,7 +161,7 @@ jobs:
           cd dist
           sha256sum offconv | tee offconv.sha256
       - name: Build provenance attestation
-        uses: actions/attest-build-provenance@v1
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/offconv
       - uses: actions/upload-artifact@v4
