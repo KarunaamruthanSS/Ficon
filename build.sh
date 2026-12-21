@@ -1,12 +1,11 @@
 #!/usr/bin/env sh
 # Builds dist/offconv, a single file for Linux that needs no Python installed.
-# The document libraries make this big: expect a few hundred MB.
+# Uses offconv.spec to strip unused PyMuPDF 2.x ML models, onnxruntime,
+# OpenCV's FFmpeg video codec library, debug symbols, and dev tools.
 set -e
 
-python3 -m pip install -e ".[heic,docs,dev]"
-python3 -m PyInstaller --onefile --console --name offconv --paths src \
-    --collect-all pillow_heif --collect-all pymupdf --collect-all pdf2docx \
-    --clean --noconfirm run.py
+python3 -m pip install -e ".[heic,docs]" "pyinstaller>=6"
+python3 -m PyInstaller --clean --noconfirm offconv.spec
 
 echo
 echo "Done. Your file is dist/offconv"

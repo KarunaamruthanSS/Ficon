@@ -63,7 +63,17 @@ offconv = ["py.typed"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 # A warning from a decoder is something to look at, not scroll past.
-filterwarnings = ["error::DeprecationWarning", "error::SyntaxWarning"]
+# PyMuPDF's macOS wheels are built with SWIG < 4.4, whose builtin types
+# lack __module__ and emit a DeprecationWarning during C module init;
+# turning that into an error segfaults (PyMuPDF #4392). Later entries
+# override earlier ones in pytest's filterwarnings.
+filterwarnings = [
+    "error::DeprecationWarning",
+    "error::SyntaxWarning",
+    "ignore:builtin type SwigPyPacked has no __module__ attribute:DeprecationWarning",
+    "ignore:builtin type SwigPyObject has no __module__ attribute:DeprecationWarning",
+    "ignore:builtin type swigvarlink has no __module__ attribute:DeprecationWarning",
+]
 
 [tool.ruff]
 line-length = 100

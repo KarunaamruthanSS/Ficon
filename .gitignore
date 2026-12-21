@@ -8,6 +8,7 @@ __pycache__/
 build/
 dist/
 *.spec
+!offconv.spec
 # Working folders offconv makes beside its output, if it is ever killed
 # part way through a conversion.
 .offconv-*/
