@@ -110,7 +110,7 @@ jobs:
         uses: actions/attest-build-provenance@v1
         with:
           subject-path: dist/offconv.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: offconv-windows-x64
           path: |
@@ -164,7 +164,7 @@ jobs:
         uses: actions/attest-build-provenance@v1
         with:
           subject-path: dist/offconv
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: offconv-linux-x64
           path: |
