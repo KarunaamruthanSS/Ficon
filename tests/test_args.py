@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from offconv import cli
-from offconv.cli import EXIT_USAGE, MAX_JOBS, build_parser, main
+from ficon import cli
+from ficon.cli import EXIT_USAGE, MAX_JOBS, build_parser, main
 
 
 @pytest.mark.parametrize(
@@ -58,7 +58,7 @@ def test_a_double_click_explains_itself_and_waits(monkeypatch, capsys):
     assert cli.main([]) == EXIT_USAGE
     out = capsys.readouterr().out
     assert "command line tool" in out
-    assert "offconv convert photo.png --to jpg" in out
+    assert "ficon convert photo.png --to jpg" in out
     assert len(prompts) == 1
 
 

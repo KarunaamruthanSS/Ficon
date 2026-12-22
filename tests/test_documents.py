@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from offconv import safety
-from offconv.converters import documents as docs
-from offconv.registry import ConversionError, Options
+from ficon import safety
+from ficon.converters import documents as docs
+from ficon.registry import ConversionError, Options
 
 try:
     import pymupdf
@@ -422,12 +422,12 @@ def test_a_zip_bomb_is_refused_before_it_is_opened(
 
 
 def test_docx_to_pdf_is_offered_without_libreoffice():
-    """LibreOffice may be installed after offconv was.
+    """LibreOffice may be installed after ficon was.
 
     The pair is registered on the strength of the reportlab fallback, and
     which engine runs is decided when a file is actually converted.
     """
-    from offconv import registry
+    from ficon import registry
 
     assert registry.find_route("docx", "pdf") == [("docx", "pdf")]
 
@@ -505,7 +505,7 @@ def test_a_format_nothing_can_be_done_with_points_at_the_extras(tmp_path: Path):
     "can do: nothing yet" on its own reads like a missing feature, when
     the usual cause is an optional library that is not installed.
     """
-    from offconv.cli import convert_one
+    from ficon.cli import convert_one
 
     path = tmp_path / "old.doc"
     path.write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(64))

@@ -31,7 +31,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from offconv.registry import ConversionError
+from ficon.registry import ConversionError
 
 # Pillow's own soft limit, used as the default budget. Any single real
 # photograph is far below it; see --max-pixels to raise it.

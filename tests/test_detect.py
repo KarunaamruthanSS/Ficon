@@ -1,7 +1,7 @@
 import zipfile
 from pathlib import Path
 
-from offconv.detect import detect, normalise
+from ficon.detect import detect, normalise
 
 
 def test_detects_by_content_not_extension(png: Path):
@@ -72,7 +72,7 @@ def test_a_spreadsheet_is_not_mistaken_for_a_document(tmp_path: Path):
 
 
 def test_legacy_doc_is_named_rather_than_guessed(tmp_path: Path):
-    """offconv cannot convert it, so it should say so in those terms."""
+    """ficon cannot convert it, so it should say so in those terms."""
     path = tmp_path / "old.doc"
     path.write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 64)
     assert detect(path) == "doc"

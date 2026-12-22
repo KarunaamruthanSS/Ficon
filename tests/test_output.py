@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from offconv import output
+from ficon import output
 
 
 class Stream(io.StringIO):
@@ -182,7 +182,7 @@ def test_an_empty_family_says_how_to_get_it():
     assert "Documents: none available" in text
     assert "pdf" in text and "docx" in text
     assert "needs pymupdf, pdf2docx" in text
-    assert "offconv[docs]" in text
+    assert "ficon[docs]" in text
 
 
 def test_a_partial_install_still_lists_what_is_missing():

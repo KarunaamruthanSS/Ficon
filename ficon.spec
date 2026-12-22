@@ -1,11 +1,11 @@
-# PyInstaller build specification for the single-file offconv binary.
+# PyInstaller build specification for the single-file ficon binary.
 #
 # Shared by build_exe.bat, build.sh, and .github/workflows/build.yml so
 # every build strips the same unused weight:
 #
 # * PyMuPDF 2.x ships ~49 MB of .onnx layout/table ML models, .lib import
 #   libraries, and pulls in onnxruntime/networkx/pymupdf4llm -- none of
-#   which offconv uses (it only reads PDFs and extracts text/page counts).
+#   which ficon uses (it only reads PDFs and extracts text/page counts).
 # * opencv-python-headless ships a ~39 MB FFmpeg video codec DLL
 #   (opencv_videoio_ffmpeg*.dll) that pdf2docx never touches.
 # * Pillow's AVIF plugin (_avif), lxml.objectify, pdf2docx's fire CLI,
@@ -34,7 +34,7 @@ hiddenimports += collect_submodules(
 )
 
 # Packages pulled in transitively or present in the build environment
-# that offconv never imports at runtime.
+# that ficon never imports at runtime.
 EXCLUDES = [
     # PyMuPDF 2.x ML layout / LLM extras
     "onnxruntime",
@@ -140,7 +140,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="offconv",
+    name="ficon",
     debug=False,
     bootloader_ignore_signals=False,
     # Strip debug symbols on Linux/macOS; leave off on Windows MSVC DLLs.
@@ -155,4 +155,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    version="windows_version.txt" if sys.platform == "win32" else None,
 )

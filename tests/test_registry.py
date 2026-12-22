@@ -1,7 +1,7 @@
 import pytest
 
-from offconv import registry
-from offconv.registry import Options
+from ficon import registry
+from ficon.registry import Options
 
 
 def test_route_chains_converters():
@@ -30,7 +30,7 @@ def test_real_registry_knows_image_formats():
     # rather than relied on, so that running this file on its own, or a
     # single test from it with -k, sees the same registry the full suite
     # does.
-    import offconv.converters  # noqa: F401
+    import ficon.converters  # noqa: F401
 
     assert "png" in registry.sources()
     assert "pdf" in registry.targets_for("png")
@@ -66,7 +66,7 @@ def test_a_missing_library_is_named_not_hidden(tmp_path):
     """
     from PIL import Image
 
-    from offconv.cli import convert_one
+    from ficon.cli import convert_one
 
     pdf = tmp_path / "report.pdf"
     Image.new("RGB", (80, 80), (10, 20, 30)).save(pdf)
@@ -84,7 +84,7 @@ def test_a_missing_library_is_named_not_hidden(tmp_path):
 
     message = str(caught.value)
     assert "pdf2docx" in message
-    assert "offconv[docs]" in message
+    assert "ficon[docs]" in message
     # The old message said only this, which reads as "not supported".
     assert "can do: txt" not in message
 
@@ -93,7 +93,7 @@ def test_an_unknown_conversion_still_says_what_is_possible(tmp_path):
     """Nothing to install: docx to jpg is simply not a feature."""
     from PIL import Image
 
-    from offconv.cli import convert_one
+    from ficon.cli import convert_one
 
     pdf = tmp_path / "report.pdf"
     Image.new("RGB", (80, 80), (10, 20, 30)).save(pdf)

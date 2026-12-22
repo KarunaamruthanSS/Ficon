@@ -3,9 +3,6 @@
 An offline file converter. Files are converted on your own computer and
 nothing is uploaded.
 
-The command, the Python package and the built program are all called
-`offconv`, so the name you type is not the name of the repository.
-
 This is phase 2: images, and documents to and from PDF.
 
 ## What works now
@@ -18,8 +15,8 @@ This is phase 2: images, and documents to and from PDF.
 | TXT | PDF |
 
 Conversions chain, so anything that reaches PDF also reaches DOCX and
-TXT: `offconv convert photo.heic --to docx` goes HEIC to PNG to PDF to
-DOCX by itself. Run `offconv formats` for the full table on your
+TXT: `ficon convert photo.heic --to docx` goes HEIC to PNG to PDF to
+DOCX by itself. Run `ficon formats` for the full table on your
 machine, which depends on which extras you installed.
 
 - File type is detected from the file's content, not its extension.
@@ -45,36 +42,36 @@ pip install -e ".[heic,docs]"
 
 Needs Python 3.10 or later. Both extras are optional and independent:
 `heic` adds iPhone photos, `docs` adds PDF, DOCX and TXT. Leave either
-out and everything else still works — `offconv formats` only ever offers
+out and everything else still works — `ficon formats` only ever offers
 what is actually installed.
 
 The `docs` extra is big, around 300MB, because PyMuPDF and pdf2docx
-bring OpenCV and, on PyMuPDF 2.x, ML layout models that offconv does not
+bring OpenCV and, on PyMuPDF 2.x, ML layout models that ficon does not
 use. For a smaller install, add `pip install "pymupdf<2"` afterwards.
 
 For a faithful DOCX to PDF conversion, install
-[LibreOffice](https://www.libreoffice.org/) as well; offconv finds it on
+[LibreOffice](https://www.libreoffice.org/) as well; ficon finds it on
 PATH, or in the usual place on Windows and macOS. Without it, DOCX to
 PDF still works, reflowed rather than reproduced.
 
-If `offconv` is then "not recognized", pip's scripts folder is not on
+If `ficon` is then "not recognized", pip's scripts folder is not on
 your PATH. Either add it, or use the form that never depends on PATH:
 
 ```
-python -m offconv formats
+python -m ficon formats
 ```
 
 ## Use it
 
 ```
-offconv convert photo.png --to jpg
-offconv convert *.png holiday/ --to webp --quality 80 --out converted
-offconv convert scan.jpg --to pdf
-offconv convert big.jpg --to jpg --resize 1920x1080
-offconv convert report.pdf --to docx
-offconv convert contract.docx --to pdf
-offconv convert *.pdf --to txt --out extracted
-offconv formats
+ficon convert photo.png --to jpg
+ficon convert *.png holiday/ --to webp --quality 80 --out converted
+ficon convert scan.jpg --to pdf
+ficon convert big.jpg --to jpg --resize 1920x1080
+ficon convert report.pdf --to docx
+ficon convert contract.docx --to pdf
+ficon convert *.pdf --to txt --out extracted
+ficon formats
 ```
 
 `--to` takes a **format**, not a file name: `--to png`, not
@@ -100,12 +97,12 @@ command itself was wrong.
 ### On Windows, in PowerShell
 
 PowerShell does not run programs from the folder you are standing in, so
-a bare `offconv.exe` gives "not recognized" even when the file is right
+a bare `ficon.exe` gives "not recognized" even when the file is right
 there. Put a path on it:
 
 ```
 cd C:\path\to\dist
-.\offconv.exe convert photo.png --to jpg
+.\ficon.exe convert photo.png --to jpg
 ```
 
 ### Double-clicking the .exe
@@ -137,7 +134,7 @@ the real way to use it is from a terminal you already have open.
   default budget. Pass `--max-pages` with a larger number.
 - **"it may be a zip bomb"** — a .docx is a zip, and this one claims to
   expand to far more than it contains. Nothing was unpacked.
-- **"PDF is password protected"** — offconv does not ask for passwords.
+- **"PDF is password protected"** — ficon does not ask for passwords.
   Remove the protection in a PDF reader first.
 - **"cannot convert doc to pdf"** — that is the pre-2007 Word format,
   which is a different thing entirely from .docx. Open it in Word or
@@ -162,12 +159,12 @@ mypy
 ## Build the single .exe
 
 On Windows, run `build_exe.bat` from the project folder (in PowerShell,
-`.\build_exe.bat`). The result is `dist\offconv.exe`: one file (~82 MB,
+`.\build_exe.bat`). The result is `dist\ficon.exe`: one file (~82 MB,
 or ~60–65 MB with [UPX](https://upx.github.io/) on PATH), no Python
 needed on the PC that runs it. On Linux, run `./build.sh` to get
-`dist/offconv`.
+`dist/ficon`.
 
-Both scripts build from `offconv.spec`, which strips unused PyMuPDF
+Both scripts build from `ficon.spec`, which strips unused PyMuPDF
 layout ML models (`.onnx`), `onnxruntime`, OpenCV's FFmpeg video DLL,
 and dev packages without dropping any conversion format.
 
@@ -186,15 +183,18 @@ there and might pass on your own machine. That is why the built file is
 made to convert a document and not just print its help — the document
 libraries are the ones most likely to be left out of a bundle.
 
-The build is unsigned, so Windows will warn about it, and a machine with
-Smart App Control turned on will refuse to run it at all. That is
-expected for a new program; a code-signing certificate is what removes
-both.
+The build embeds Windows version metadata (`windows_version.txt`), and
+CI signs `ficon.exe` automatically when `WINDOWS_CERT_PFX` and
+`WINDOWS_CERT_PASSWORD` repository secrets are configured. Without a
+code-signing certificate (e.g. from SignPath Foundation for open-source
+projects or Azure Trusted Signing), Windows SmartScreen will warn on
+first download, and a machine with Smart App Control turned on will
+refuse to run unsigned executables.
 
 ## How it is organised
 
 ```
-src/offconv/
+src/ficon/
     cli.py            command line, batch handling, output naming
     output.py         terminal formatting, colour, alignment and progress
     registry.py       table of converters, options, chaining between them
@@ -205,7 +205,8 @@ src/offconv/
         documents.py  PDF, DOCX and TXT, with the two DOCX-to-PDF engines
 tests/                pytest suite
 run.py                entry point for the .exe build
-offconv.spec          PyInstaller spec (strips unused ML/video/dev weight)
+ficon.spec            PyInstaller spec (strips unused ML/video/dev weight)
+windows_version.txt   Windows PE version metadata for ficon.exe
 ```
 
 ## Add a new format
@@ -214,7 +215,7 @@ Write a function, decorate it, and import the module in
 `converters/__init__.py`. Nothing else changes:
 
 ```python
-from offconv.registry import converter
+from ficon.registry import converter
 
 @converter(["pdf"], ["txt"])
 def pdf_to_txt(src, dst, options):

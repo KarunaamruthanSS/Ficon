@@ -3,10 +3,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from offconv import cli
-from offconv.cli import EXIT_FAILURES, EXIT_OK, EXIT_USAGE, main
-from offconv.detect import detect
-from offconv.registry import ConversionError
+from ficon import cli
+from ficon.cli import EXIT_FAILURES, EXIT_OK, EXIT_USAGE, main
+from ficon.detect import detect
+from ficon.registry import ConversionError
 
 
 @pytest.mark.parametrize("target", ["jpg", "webp", "bmp", "tiff", "gif", "ico", "pdf"])

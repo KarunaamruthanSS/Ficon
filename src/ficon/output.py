@@ -1,7 +1,7 @@
 """How the tool talks to a terminal: colour, alignment and progress.
 
-Kept apart from cli.py because what offconv says is a separate concern
-from what it does, and because a GUI or another program using offconv as
+Kept apart from cli.py because what ficon says is a separate concern
+from what it does, and because a GUI or another program using ficon as
 a library has no use for any of it.
 
 Two rules shape everything here:
@@ -79,7 +79,7 @@ def _is_tty(stream: TextIO) -> bool:
 def supports_colour(stream: TextIO) -> bool:
     """Whether to colour this particular stream.
 
-    Asked per stream, because `offconv convert ... > log.txt` leaves
+    Asked per stream, because `ficon convert ... > log.txt` leaves
     stderr a terminal while stdout is a file, and each should get what
     suits it. NO_COLOR and FORCE_COLOR follow the informal convention at
     no-color.org: set to anything at all, including the empty string.
@@ -293,7 +293,7 @@ class Printer:
 
     def error(self, text: str) -> None:
         """A problem with the request itself, not with any one file."""
-        self._write(f"offconv: {text}", self.err)
+        self._write(f"ficon: {text}", self.err)
 
     # -- the formats table ------------------------------------------
 
@@ -321,7 +321,7 @@ class Printer:
             for name, targets in group:
                 shown = self._paint(name.ljust(column), "cyan", self.out)
                 self._write(f"  {shown}  {self.arrow}  {', '.join(targets)}", self.out)
-        # A whole family missing reads as a feature offconv does not have,
+        # A whole family missing reads as a feature ficon does not have,
         # when in fact the optional libraries for it are simply absent.
         for title in missing:
             hint = f"\n{title}: none available."
@@ -329,7 +329,7 @@ class Printer:
         self._unavailable(unavailable or [])
 
     def _unavailable(self, rows: list[tuple[str, str, str]]) -> None:
-        """Conversions offconv knows about but has no library for.
+        """Conversions ficon knows about but has no library for.
 
         Listed rather than left out, because a partial install is the
         case where this is least obvious: with pymupdf alone, pdf appears
@@ -344,6 +344,6 @@ class Printer:
             pair = f"{src} {self.arrow} {dst}".ljust(column)
             self._write(f"  {pair}   {self._paint(f'needs {needs}', 'dim', self.out)}", self.out)
         self._write(
-            self._paint('\nGet them all with: pip install "offconv[docs]"', "dim", self.out),
+            self._paint('\nGet them all with: pip install "ficon[docs]"', "dim", self.out),
             self.out,
         )

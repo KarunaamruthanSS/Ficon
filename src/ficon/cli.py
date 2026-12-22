@@ -1,9 +1,9 @@
 """Command line interface.
 
-    offconv convert photo.png --to jpg
-    offconv convert *.png holiday/ --to webp --quality 80 --out converted
-    offconv convert report.pdf --to docx
-    offconv formats
+    ficon convert photo.png --to jpg
+    ficon convert *.png holiday/ --to webp --quality 80 --out converted
+    ficon convert report.pdf --to docx
+    ficon formats
 """
 
 from __future__ import annotations
@@ -21,9 +21,9 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
-from offconv import __version__, converters, output, registry, safety
-from offconv.detect import detect, normalise
-from offconv.registry import QUALITY_RANGE, ConversionError, Options
+from ficon import __version__, converters, output, registry, safety
+from ficon.detect import detect, normalise
+from ficon.registry import QUALITY_RANGE, ConversionError, Options
 
 # Each worker may hold a whole decoded image in memory, so the number of
 # them is capped rather than taken on trust from --jobs.
@@ -75,7 +75,7 @@ def _claim_name(path: Path) -> Path:
 
     Checking exists() and writing afterwards is two steps, and anything
     may create the file in between: another worker in this batch, another
-    copy of offconv, or another program. Creating the file with O_EXCL is
+    copy of ficon, or another program. Creating the file with O_EXCL is
     one step that either wins the name or fails, so a file that was not
     there when we looked cannot be destroyed a moment later.
     """
@@ -136,9 +136,9 @@ def convert_one(
     route = registry.find_route(source, target)
     if route is None:
         reachable = registry.targets_for(source)
-        # A conversion offconv knows about but has no library for is one
+        # A conversion ficon knows about but has no library for is one
         # install away, and saying only what else is possible reads as
-        # "offconv cannot do this" -- which sends someone looking for
+        # "ficon cannot do this" -- which sends someone looking for
         # another tool when they are a pip command from the answer. This
         # is the common case on a partial install: pymupdf on its own
         # gives pdf to txt, so pdf is reachable and the old message took
@@ -147,7 +147,7 @@ def convert_one(
         if missing:
             raise ConversionError(
                 f"converting {source} to {target} needs {missing}, which is not "
-                f'installed; pip install "offconv[docs]" brings in everything '
+                f'installed; pip install "ficon[docs]" brings in everything '
                 f"for documents"
             )
         if reachable:
@@ -158,7 +158,7 @@ def convert_one(
         # the optional libraries for it are not installed, which is worth
         # saying: "nothing yet" on its own reads like a missing feature.
         raise ConversionError(
-            f"cannot convert {source} to anything; if offconv should handle "
+            f"cannot convert {source} to anything; if ficon should handle "
             f"{source}, the libraries for it are not installed "
             '(pip install -e ".[heic,docs]")'
         )
@@ -178,7 +178,7 @@ def convert_one(
     # nothing behind for the user to mistake for a result. The folder is
     # made beside the destination so that moving the result into place is
     # a rename within one filesystem, which cannot half-happen.
-    with tempfile.TemporaryDirectory(prefix=".offconv-", dir=_scratch_parent(folder)) as tmp:
+    with tempfile.TemporaryDirectory(prefix=".ficon-", dir=_scratch_parent(folder)) as tmp:
         current = src
         for i, (a, b) in enumerate(route):
             step_out = Path(tmp) / f"step{i}.{b}"
@@ -367,9 +367,9 @@ def cmd_formats(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="offconv", description="Convert files offline. Nothing is uploaded."
+        prog="ficon", description="Convert files offline. Nothing is uploaded."
     )
-    parser.add_argument("--version", action="version", version=f"offconv {__version__}")
+    parser.add_argument("--version", action="version", version=f"ficon {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     conv = sub.add_parser("convert", help="convert one or more files")
@@ -458,11 +458,11 @@ def _hold_window_open() -> None:
 
 def _explain_to_a_double_click() -> int:
     """What to show someone who opened the program by clicking it."""
-    print("offconv is a command line tool, so there is nothing to see here.")
+    print("ficon is a command line tool, so there is nothing to see here.")
     print("Open a terminal in this folder and give it something to do:\n")
-    print("    offconv formats")
-    print("    offconv convert photo.png --to jpg")
-    print("    offconv convert *.heic --to jpg --out converted\n")
+    print("    ficon formats")
+    print("    ficon convert photo.png --to jpg")
+    print("    ficon convert *.heic --to jpg --out converted\n")
     build_parser().print_help()
     return EXIT_USAGE
 
@@ -476,7 +476,7 @@ def _run(argv: list[str] | None) -> int:
         print("\nCancelled.", file=sys.stderr)
         return EXIT_CANCELLED
     except OSError as exc:  # a full disk, a read-only folder, a bad path
-        print(f"offconv: {exc}", file=sys.stderr)
+        print(f"ficon: {exc}", file=sys.stderr)
         return EXIT_FAILURES
 
 

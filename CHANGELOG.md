@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+
+- Renamed the Python package, CLI command, and built binaries from
+  `offconv` to `ficon` (`ficon.exe`, `ficon`, `ficon.spec`).
+- Embedded Windows PE version metadata (`windows_version.txt`) into
+  `ficon.exe` and added an optional Authenticode signing step in CI
+  when `WINDOWS_CERT_PFX` and `WINDOWS_CERT_PASSWORD` secrets are set.
+
 ### Fixed
 
 - A conversion whose optional libraries are missing now names them. The

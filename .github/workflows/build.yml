@@ -58,7 +58,7 @@ jobs:
       - name: pytest
         run: python -m pytest -q
       - name: Converter runs from a clean install
-        run: offconv --help
+        run: ficon --help
 
   # A Windows .exe can only be built on Windows, so this job mirrors
   # build_exe.bat rather than reimplementing it.
@@ -78,44 +78,67 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: python -m pip install -e ".[heic,docs]" "pyinstaller>=6"
       - name: PyInstaller
-        run: python -m PyInstaller --clean --noconfirm offconv.spec
+        run: python -m PyInstaller --clean --noconfirm ficon.spec
+      - name: Sign Windows executable (when certificate secret is configured)
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERT_PFX) {
+            Write-Host "WINDOWS_CERT_PFX secret not configured; skipping Authenticode signing."
+            exit 0
+          }
+          $certPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          try {
+            [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX))
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" |
+              Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+            if (-not $signtool) { throw "signtool.exe not found on runner" }
+            & $signtool sign /f $certPath /p $env:WINDOWS_CERT_PASSWORD /fd SHA256 `
+              /tr http://timestamp.digicert.com /td SHA256 /d "Ficon" `
+              /du "https://github.com/KarunaamruthanSS/Ficon" dist\ficon.exe
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
+          } finally {
+            Remove-Item $certPath -Force -ErrorAction SilentlyContinue
+          }
       - name: Binary size
         shell: pwsh
         run: |
-          $mb = [math]::Round((Get-Item dist\offconv.exe).Length / 1MB, 2)
-          Write-Host "dist\offconv.exe size: $mb MB"
+          $mb = [math]::Round((Get-Item dist\ficon.exe).Length / 1MB, 2)
+          Write-Host "dist\ficon.exe size: $mb MB"
       - name: The built exe actually starts
-        run: dist\offconv.exe --help
+        run: dist\ficon.exe --help
       - name: The built exe can convert documents
         shell: pwsh
         run: |
           # Exercise every bundled document engine (reportlab, pymupdf,
           # pdf2docx/cv2, python-docx) so a stripped dependency fails here.
           "hello from CI" | Out-File ci-check.txt -Encoding utf8
-          dist\offconv.exe convert ci-check.txt --to pdf
+          dist\ficon.exe convert ci-check.txt --to pdf
           if (-not (Test-Path ci-check.pdf)) { throw "no PDF was produced" }
-          dist\offconv.exe convert ci-check.pdf --to txt --out ci-out
+          dist\ficon.exe convert ci-check.pdf --to txt --out ci-out
           if (-not (Test-Path ci-out\ci-check.txt)) { throw "no TXT was produced" }
-          dist\offconv.exe convert ci-check.pdf --to docx --out ci-out
+          dist\ficon.exe convert ci-check.pdf --to docx --out ci-out
           if (-not (Test-Path ci-out\ci-check.docx)) { throw "no DOCX was produced" }
-          dist\offconv.exe convert ci-out\ci-check.docx --to pdf --out ci-out2
+          dist\ficon.exe convert ci-out\ci-check.docx --to pdf --out ci-out2
           if (-not (Test-Path ci-out2\ci-check.pdf)) { throw "no round-trip PDF was produced" }
       - name: SHA-256
         shell: pwsh
         run: |
-          $h = (Get-FileHash dist\offconv.exe -Algorithm SHA256).Hash.ToLower()
-          "$h  offconv.exe" | Out-File dist\offconv.exe.sha256 -Encoding ascii
+          $h = (Get-FileHash dist\ficon.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  ficon.exe" | Out-File dist\ficon.exe.sha256 -Encoding ascii
           Write-Host $h
       - name: Build provenance attestation
         uses: actions/attest-build-provenance@v1
         with:
-          subject-path: dist/offconv.exe
+          subject-path: dist/ficon.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: offconv-windows-x64
+          name: ficon-windows-x64
           path: |
-            dist/offconv.exe
-            dist/offconv.exe.sha256
+            dist/ficon.exe
+            dist/ficon.exe.sha256
           if-no-files-found: error
 
   # The Linux single file, mirroring build.sh. Built here for the same
@@ -138,38 +161,38 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: python -m pip install -e ".[heic,docs]" "pyinstaller>=6"
       - name: PyInstaller
-        run: python -m PyInstaller --clean --noconfirm offconv.spec
+        run: python -m PyInstaller --clean --noconfirm ficon.spec
       - name: Binary size
-        run: ls -lh dist/offconv
+        run: ls -lh dist/ficon
       - name: The built file actually starts
-        run: ./dist/offconv --help
+        run: ./dist/ficon --help
       - name: The built file can convert documents
         run: |
           # Exercise every bundled document engine (reportlab, pymupdf,
           # pdf2docx/cv2, python-docx) so a stripped dependency fails here.
           echo "hello from CI" > ci-check.txt
-          ./dist/offconv convert ci-check.txt --to pdf
+          ./dist/ficon convert ci-check.txt --to pdf
           test -f ci-check.pdf || { echo "no PDF was produced"; exit 1; }
-          ./dist/offconv convert ci-check.pdf --to txt --out ci-out
+          ./dist/ficon convert ci-check.pdf --to txt --out ci-out
           test -f ci-out/ci-check.txt || { echo "no TXT was produced"; exit 1; }
-          ./dist/offconv convert ci-check.pdf --to docx --out ci-out
+          ./dist/ficon convert ci-check.pdf --to docx --out ci-out
           test -f ci-out/ci-check.docx || { echo "no DOCX was produced"; exit 1; }
-          ./dist/offconv convert ci-out/ci-check.docx --to pdf --out ci-out2
+          ./dist/ficon convert ci-out/ci-check.docx --to pdf --out ci-out2
           test -f ci-out2/ci-check.pdf || { echo "no round-trip PDF was produced"; exit 1; }
       - name: SHA-256
         run: |
           cd dist
-          sha256sum offconv | tee offconv.sha256
+          sha256sum ficon | tee ficon.sha256
       - name: Build provenance attestation
         uses: actions/attest-build-provenance@v1
         with:
-          subject-path: dist/offconv
+          subject-path: dist/ficon
       - uses: actions/upload-artifact@v4
         with:
-          name: offconv-linux-x64
+          name: ficon-linux-x64
           path: |
-            dist/offconv
-            dist/offconv.sha256
+            dist/ficon
+            dist/ficon.sha256
           if-no-files-found: error
 
   release:
@@ -182,7 +205,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: offconv-*
+          pattern: ficon-*
           merge-multiple: true
           path: dist
       # Published with the GitHub CLI, which is pre-installed on the
@@ -198,7 +221,7 @@ jobs:
             --title "$GITHUB_REF_NAME" \
             --generate-notes \
             --verify-tag \
-            dist/offconv.exe \
-            dist/offconv.exe.sha256 \
-            dist/offconv \
-            dist/offconv.sha256
+            dist/ficon.exe \
+            dist/ficon.exe.sha256 \
+            dist/ficon \
+            dist/ficon.sha256

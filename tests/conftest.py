@@ -2,7 +2,7 @@
 
 The converter registry is global, so every test runs inside a snapshot of
 it. Without that, a test that registers a made-up format leaves it in the
-table and the next test sees it in `offconv formats`.
+table and the next test sees it in `ficon formats`.
 """
 
 import importlib.util
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from offconv import registry
+from ficon import registry
 
 
 @pytest.fixture(autouse=True)

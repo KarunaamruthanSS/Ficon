@@ -43,7 +43,7 @@ _HEIC_BRANDS = frozenset(
 _ZIP_MAGIC = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
 _OOXML_MARKERS = {"word/document.xml": "docx"}
 
-# Legacy .doc, .xls and .ppt share one OLE2 container header. offconv
+# Legacy .doc, .xls and .ppt share one OLE2 container header. ficon
 # cannot convert them, but naming the format gives a straight answer
 # instead of a parser error from deep inside a library.
 _OLE2_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"

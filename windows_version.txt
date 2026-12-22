@@ -1,0 +1,37 @@
+# UTF-8
+#
+# Windows PE version metadata embedded into dist\ficon.exe by PyInstaller.
+# Gives Windows Explorer and antivirus scanners clear publisher/product
+# details instead of a blank executable header.
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=(1, 1, 0, 0),
+    prodvers=(1, 1, 0, 0),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0),
+  ),
+  kids=[
+    StringFileInfo(
+      [
+        StringTable(
+          "040904B0",
+          [
+            StringStruct("CompanyName", "KarunaamruthanSS"),
+            StringStruct("FileDescription", "Ficon - Offline File Converter"),
+            StringStruct("FileVersion", "1.1.0"),
+            StringStruct("InternalName", "ficon"),
+            StringStruct("LegalCopyright", "AGPL-3.0-or-later"),
+            StringStruct("OriginalFilename", "ficon.exe"),
+            StringStruct("ProductName", "Ficon"),
+            StringStruct("ProductVersion", "1.1.0"),
+          ],
+        )
+      ]
+    ),
+    VarFileInfo([VarStruct("Translation", [1033, 1200])]),
+  ],
+)

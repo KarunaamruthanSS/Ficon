@@ -32,7 +32,7 @@ class Options:
     """Settings the user can pass on the command line.
 
     Validated here rather than only in the argument parser, so that a GUI
-    or another program using offconv as a library cannot reach a converter
+    or another program using ficon as a library cannot reach a converter
     with values Pillow would either reject with a stack trace or silently
     accept as nonsense.
     """
@@ -151,7 +151,7 @@ def isolated() -> Iterator[None]:
     """Restore the registry on exit, so tests can register fake formats.
 
     Without this, a converter registered by a test stays in the global
-    table and shows up in `offconv formats` for every later test.
+    table and shows up in `ficon formats` for every later test.
     """
     saved_converters = dict(_CONVERTERS)
     saved_edges = {key: set(value) for key, value in _EDGES.items()}

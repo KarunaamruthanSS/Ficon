@@ -6,8 +6,8 @@ from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from offconv import safety
-from offconv.registry import ConversionError, Options, converter
+from ficon import safety
+from ficon.registry import ConversionError, Options, converter
 
 # HEIC (iPhone photos) needs the optional pillow-heif package.
 try:

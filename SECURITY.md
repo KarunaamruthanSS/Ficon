@@ -9,7 +9,7 @@ a few days.
 
 ## What this program is exposed to
 
-offconv exists to parse files its user did not create: a download, an
+ficon exists to parse files its user did not create: a download, an
 email attachment, a photo from someone else's phone. Those files are
 treated as hostile input. The decoders themselves (Pillow, libheif
 through pillow-heif, and with the `docs` extra PyMuPDF and python-docx)
@@ -45,13 +45,13 @@ running those parsers over whatever you convert.
 - A decoder bug is still a decoder bug. These guards bound the damage a
   malformed file can do to memory and to the filesystem; they do not make
   Pillow memory-safe. Keep the dependencies current.
-- offconv does not sandbox the decoders. Converting something you have
+- ficon does not sandbox the decoders. Converting something you have
   real reason to distrust is better done in a container or a VM.
 - **LibreOffice is not sandboxed either, and it is a far larger program
-  than offconv.** When it is installed, DOCX to PDF hands your document
-  to it. A Word document can reference remote content, and offconv does
+  than ficon.** When it is installed, DOCX to PDF hands your document
+  to it. A Word document can reference remote content, and ficon does
   not stop LibreOffice acting on that, so the "nothing is uploaded"
-  promise covers offconv's own behaviour and not a converter it shells
+  promise covers ficon's own behaviour and not a converter it shells
   out to. Uninstall LibreOffice, or keep it off PATH, if that matters
   more to you than layout fidelity; the built-in reflow engine makes no
   network calls.
@@ -61,7 +61,7 @@ running those parsers over whatever you convert.
   check.
 - Released binaries are built in CI and carry a SHA-256 checksum and a
   build provenance attestation. Verify them with
-  `gh attestation verify offconv.exe --repo KarunaamruthanSS/Ficon`.
+  `gh attestation verify ficon.exe --repo KarunaamruthanSS/Ficon`.
 - The Windows build is unsigned, so SmartScreen will warn about it. That
   is expected, and it also means a download cannot be told apart from a
   tampered copy by signature alone — use the checksum.

@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from offconv import safety
-from offconv.cli import EXIT_FAILURES, EXIT_OK, main
-from offconv.converters.images import convert_image
-from offconv.registry import ConversionError, Options
+from ficon import safety
+from ficon.cli import EXIT_FAILURES, EXIT_OK, main
+from ficon.converters.images import convert_image
+from ficon.registry import ConversionError, Options
 
 
 def _png_claiming(width: int, height: int) -> bytes:

@@ -1,4 +1,4 @@
-# Dependabot keeps the two things offconv is exposed through up to date:
+# Dependabot keeps the two things ficon is exposed through up to date:
 # the libraries that parse untrusted files, and the actions that run with
 # write access during a release. See SECURITY.md.
 

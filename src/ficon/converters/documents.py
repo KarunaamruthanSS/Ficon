@@ -2,7 +2,7 @@
 
 Every library here is optional, in the same way pillow-heif is optional
 for images: if it is missing, the conversions that need it are simply not
-registered, and `offconv formats` stops offering them. The tool still
+registered, and `ficon formats` stops offering them. The tool still
 runs. `pip install -e ".[docs]"` brings them all in.
 
 DOCX to PDF has two engines, because there is no good single answer:
@@ -29,8 +29,8 @@ import warnings
 import xml.sax.saxutils as saxutils
 from pathlib import Path
 
-from offconv import safety
-from offconv.registry import (
+from ficon import safety
+from ficon.registry import (
     ConversionError,
     ConvertFn,
     Options,
@@ -65,7 +65,7 @@ warnings.filterwarnings(
 
 # PDF to DOCX, which rebuilds the layout rather than dumping the text.
 class _DropPdf2Docx(logging.Filter):
-    """Keep pdf2docx's running commentary out of offconv's output.
+    """Keep pdf2docx's running commentary out of ficon's output.
 
     pdf2docx calls logging.basicConfig() on import and then logs its
     progress through the root logger with logging.info(), so there is no
@@ -80,7 +80,7 @@ class _DropPdf2Docx(logging.Filter):
 
 try:
     # pdf2docx imports PyMuPDF under its old `fitz` name, which warns on
-    # import. offconv says what happened itself, so neither that warning
+    # import. ficon says what happened itself, so neither that warning
     # nor pdf2docx's progress log is passed on to the user.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", FutureWarning)
@@ -294,7 +294,7 @@ def _soffice_to_pdf(soffice: str, src: Path, dst: Path) -> None:
     * The output goes to the scratch directory and is moved afterwards,
       because --outdir names a folder and derives the file name itself.
     """
-    with tempfile.TemporaryDirectory(prefix=".offconv-soffice-") as scratch:
+    with tempfile.TemporaryDirectory(prefix=".ficon-soffice-") as scratch:
         work = Path(scratch)
         staged = work / f"source{src.suffix.lower() or '.docx'}"
         try:
@@ -347,7 +347,7 @@ def _styles() -> dict:
     """Paragraph styles for the drawn-by-hand PDF."""
     sheet = getSampleStyleSheet()
     body = ParagraphStyle(
-        "OffconvBody",
+        "FiconBody",
         parent=sheet["BodyText"],
         fontName="Helvetica",
         fontSize=10.5,
@@ -358,7 +358,7 @@ def _styles() -> dict:
     styles = {"body": body}
     for level in range(1, 7):
         styles[f"heading{level}"] = ParagraphStyle(
-            f"OffconvHeading{level}",
+            f"FiconHeading{level}",
             parent=body,
             fontName="Helvetica-Bold",
             fontSize=max(16 - (level - 1) * 1.5, 11),
@@ -367,7 +367,7 @@ def _styles() -> dict:
             spaceAfter=5,
         )
     styles["mono"] = ParagraphStyle(
-        "OffconvMono", parent=body, fontName="Courier", fontSize=9, leading=12
+        "FiconMono", parent=body, fontName="Courier", fontSize=9, leading=12
     )
     return styles
 
@@ -467,7 +467,7 @@ def _images(paragraph, document, scratch: Path, counter: list[int]) -> list:
             name.write_bytes(blob)
             picture = RlImage(str(name))
         except Exception:  # noqa: S112 - nothing to log to; see below
-            # A picture offconv cannot read is not a reason to lose the
+            # A picture ficon cannot read is not a reason to lose the
             # rest of the document.
             continue
         usable = A4[0] - 40 * mm
@@ -506,7 +506,7 @@ def _docx_to_pdf_reportlab(src: Path, dst: Path, options: Options) -> None:
     pending_list: list = []
     counter = [0]
 
-    with tempfile.TemporaryDirectory(prefix=".offconv-docx-") as scratch:
+    with tempfile.TemporaryDirectory(prefix=".ficon-docx-") as scratch:
         work = Path(scratch)
 
         def flush_list() -> None:
@@ -675,7 +675,7 @@ def _present() -> dict[str, bool]:
 # Every conversion this module knows how to do, with the alternative sets
 # of pieces that satisfy it; any one complete set is enough. Listed
 # whether or not they are installed, so that a conversion whose libraries
-# are absent can say so rather than look like a feature offconv lacks.
+# are absent can say so rather than look like a feature ficon lacks.
 #
 # The first alternative is by convention the one pip can supply, and it is
 # the one an error names: telling someone to install a library is more use
@@ -686,7 +686,7 @@ _CAPABILITIES: list[tuple[str, str, ConvertFn, list[tuple[str, ...]]]] = [
     ("docx", "txt", docx_to_txt, [("python-docx",)]),
     # Two engines, either of which is enough. LibreOffice is only looked
     # for here; which engine actually runs is decided at conversion time,
-    # since it may be installed after offconv was.
+    # since it may be installed after ficon was.
     ("docx", "pdf", docx_to_pdf, [("python-docx", "reportlab"), ("LibreOffice",)]),
     ("txt", "pdf", txt_to_pdf, [("reportlab",)]),
 ]
